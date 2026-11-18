@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tn.esprit.autoloc.autolocapi.service.IPaiementService;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.PaiementDto;
+import tn.esprit.autoloc.autolocapi.web.dto.PaiementDto;
 import tn.esprit.autoloc.autolocapi.web.mapper.ApiMapper;
 
 @RestController

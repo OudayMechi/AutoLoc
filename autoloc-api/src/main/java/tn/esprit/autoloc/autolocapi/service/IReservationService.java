@@ -3,6 +3,8 @@ package tn.esprit.autoloc.autolocapi.service;
 import java.util.List;
 import java.util.Optional;
 import tn.esprit.autoloc.autolocapi.domain.Reservation;
+import tn.esprit.autoloc.autolocapi.web.dto.ReservationResponseDTO;
+import tn.esprit.autoloc.autolocapi.web.dto.ReservationWithContratRequestDTO;
 
 public interface IReservationService {
   Reservation create(Reservation reservation);
@@ -14,6 +16,10 @@ public interface IReservationService {
   Reservation update(Long id, Reservation reservation);
 
   void deleteById(Long id);
+
+  ReservationResponseDTO affecterReservationAClient(Long idReservation, String nom, String prenom);
+
+  ReservationResponseDTO creerReservationEtContratAssocie(ReservationWithContratRequestDTO requestDTO);
 
   default Reservation saveReservation(Reservation reservation) {
     return create(reservation);

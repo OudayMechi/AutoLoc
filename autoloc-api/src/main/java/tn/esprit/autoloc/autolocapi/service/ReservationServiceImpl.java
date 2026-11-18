@@ -2,14 +2,20 @@ package tn.esprit.autoloc.autolocapi.service;
 
 import java.util.List;
 import java.util.Optional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import tn.esprit.autoloc.autolocapi.domain.Client;
+import tn.esprit.autoloc.autolocapi.domain.Contrat;
 import tn.esprit.autoloc.autolocapi.domain.Reservation;
 import tn.esprit.autoloc.autolocapi.domain.Vehicule;
 import tn.esprit.autoloc.autolocapi.repository.IClientRepository;
+import tn.esprit.autoloc.autolocapi.repository.IContratRepository;
 import tn.esprit.autoloc.autolocapi.repository.IReservationRepository;
 import tn.esprit.autoloc.autolocapi.repository.IVehiculeRepository;
+import tn.esprit.autoloc.autolocapi.web.dto.ReservationResponseDTO;
+import tn.esprit.autoloc.autolocapi.web.dto.ReservationWithContratRequestDTO;
+import tn.esprit.autoloc.autolocapi.web.mapper.ApiMapper;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 
 @Service
@@ -19,6 +25,8 @@ public class ReservationServiceImpl implements IReservationService {
   private final IReservationRepository reservationRepository;
   private final IVehiculeRepository vehiculeRepository;
   private final IClientRepository clientRepository;
+  private final IContratRepository contratRepository;
+  private final ApiMapper mapper;
 
   @Override
   public Reservation create(Reservation reservation) {
@@ -60,6 +68,48 @@ public class ReservationServiceImpl implements IReservationService {
       throw new ResourceNotFoundException("Reservation", id);
     }
     reservationRepository.deleteById(id);
+  }
+
+  @Override
+  @Transactional
+  public ReservationResponseDTO affecterReservationAClient(Long idReservation, String nom, String prenom) {
+    if (nom == null || nom.isBlank() || prenom == null || prenom.isBlank()) {
+      throw new IllegalArgumentException("Le nom et le prénom du client sont obligatoires");
+    }
+
+    List<Client> clients = clientRepository.findAllByNomAndPrenom(nom, prenom);
+    if (clients.isEmpty()) {
+      throw new ResourceNotFoundException("Client introuvable pour " + nom + " " + prenom);
+    }
+    if (clients.size() > 1) {
+      throw new IllegalArgumentException("Plusieurs clients correspondent à ce nom et prénom");
+    }
+
+    Reservation reservation = findById(idReservation);
+    reservation.setClient(clients.get(0));
+    return mapper.toReservationResponseDto(reservationRepository.save(reservation));
+  }
+
+  @Override
+  @Transactional
+  public ReservationResponseDTO creerReservationEtContratAssocie(ReservationWithContratRequestDTO requestDTO) {
+    if (requestDTO == null || requestDTO.reservation() == null) {
+      throw new IllegalArgumentException("Les données de réservation et de contrat sont obligatoires");
+    }
+
+    Reservation reservation = mapper.toEntity(requestDTO.reservation());
+    validateReservation(reservation);
+    if (reservation.getIdReservation() != null) {
+      throw new IllegalArgumentException("L'identifiant de la réservation doit être null pour une création");
+    }
+    resolveReferences(reservation);
+    Reservation savedReservation = reservationRepository.save(reservation);
+
+    Contrat contrat = new Contrat(null, requestDTO.dateSignature(), requestDTO.montantTotal(),
+        Boolean.TRUE.equals(requestDTO.valide()), savedReservation, null);
+    Contrat savedContrat = contratRepository.save(contrat);
+    savedReservation.setContrat(savedContrat);
+    return mapper.toReservationResponseDto(savedReservation);
   }
 
   @Override

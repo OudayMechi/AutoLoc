@@ -1,14 +1,19 @@
 package tn.esprit.autoloc.autolocapi.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import tn.esprit.autoloc.autolocapi.domain.Contrat;
 import tn.esprit.autoloc.autolocapi.domain.Reservation;
+import tn.esprit.autoloc.autolocapi.domain.StatutReservation;
 import tn.esprit.autoloc.autolocapi.repository.IContratRepository;
 import tn.esprit.autoloc.autolocapi.repository.IReservationRepository;
+import tn.esprit.autoloc.autolocapi.web.dto.ContratDTO;
+import tn.esprit.autoloc.autolocapi.web.mapper.ApiMapper;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 
 @Service
@@ -17,6 +22,7 @@ public class ContratServiceImpl implements IContratService {
 
   private final IContratRepository contratRepository;
   private final IReservationRepository reservationRepository;
+  private final ApiMapper mapper;
 
   @Override
   public Contrat create(Contrat contrat) {
@@ -60,6 +66,22 @@ public class ContratServiceImpl implements IContratService {
       throw new ResourceNotFoundException("Contrat", id);
     }
     contratRepository.deleteById(id);
+  }
+
+  @Override
+  @Transactional
+  public ContratDTO affecterContratAReservation(LocalDate dateSignature, LocalDate dateDebut, LocalDate dateFin) {
+    if (dateSignature == null || dateDebut == null || dateFin == null) {
+      throw new IllegalArgumentException("Les dates de signature et de réservation sont obligatoires");
+    }
+    if (dateFin.isBefore(dateDebut)) {
+      throw new IllegalArgumentException("La date de fin de la réservation ne peut pas être antérieure à la date de début");
+    }
+
+    Reservation reservation = reservationRepository.save(new Reservation(
+        null, dateDebut, dateFin, StatutReservation.EN_ATTENTE, null, null, null));
+    Contrat contrat = new Contrat(null, dateSignature, BigDecimal.ZERO, false, reservation, null);
+    return mapper.toDto(contratRepository.save(contrat));
   }
 
   @Override

@@ -17,10 +17,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.esprit.autoloc.autolocapi.service.IReservationService;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.ReservationDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.ReservationRequestDto;
+import tn.esprit.autoloc.autolocapi.web.dto.ReservationDto;
+import tn.esprit.autoloc.autolocapi.web.dto.ReservationRequestDto;
+import tn.esprit.autoloc.autolocapi.web.dto.ReservationResponseDTO;
+import tn.esprit.autoloc.autolocapi.web.dto.ReservationWithContratRequestDTO;
 import tn.esprit.autoloc.autolocapi.web.mapper.ApiMapper;
 
 @RestController
@@ -59,6 +62,31 @@ public class ReservationController {
   public ResponseEntity<ReservationDto> createReservation(@Valid @RequestBody ReservationRequestDto reservation) {
     return ResponseEntity.status(HttpStatus.CREATED)
         .body(mapper.toDto(reservationService.create(mapper.toEntity(reservation))));
+  }
+
+  @PostMapping("/{id}/client")
+  @Operation(summary = "Affecter une réservation à un client")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Client affecté à la réservation"),
+      @ApiResponse(responseCode = "404", description = "Réservation ou client introuvable")
+  })
+  public ReservationResponseDTO affecterReservationAClient(
+      @PathVariable("id") Long id,
+      @RequestParam String nom,
+      @RequestParam String prenom) {
+    return reservationService.affecterReservationAClient(id, nom, prenom);
+  }
+
+  @PostMapping("/avec-contrat")
+  @Operation(summary = "Créer une réservation avec son contrat")
+  @ApiResponses({
+      @ApiResponse(responseCode = "201", description = "Réservation et contrat créés"),
+      @ApiResponse(responseCode = "400", description = "Données invalides")
+  })
+  public ResponseEntity<ReservationResponseDTO> creerReservationEtContratAssocie(
+      @Valid @RequestBody ReservationWithContratRequestDTO requestDTO) {
+    return ResponseEntity.status(HttpStatus.CREATED)
+        .body(reservationService.creerReservationEtContratAssocie(requestDTO));
   }
 
   @PutMapping("/{id}")

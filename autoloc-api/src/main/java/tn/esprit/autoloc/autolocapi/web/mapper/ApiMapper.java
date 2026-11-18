@@ -12,29 +12,30 @@ import tn.esprit.autoloc.autolocapi.domain.Maintenance;
 import tn.esprit.autoloc.autolocapi.domain.Paiement;
 import tn.esprit.autoloc.autolocapi.domain.Reservation;
 import tn.esprit.autoloc.autolocapi.domain.Vehicule;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.AgenceDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.AgenceReferenceDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.AgenceRequestDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.ClientDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.ClientReferenceDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.ClientRequestDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.ContratDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.ContratRequestDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.EmployeDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.EmployeRequestDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.EquipementDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.EquipementReferenceDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.EquipementRequestDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.MaintenanceDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.MaintenanceRequestDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.PaiementDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.PaiementRequestDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.ReservationDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.ReservationReferenceDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.ReservationRequestDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.VehiculeDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.VehiculeReferenceDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.VehiculeRequestDto;
+import tn.esprit.autoloc.autolocapi.web.dto.AgenceDto;
+import tn.esprit.autoloc.autolocapi.web.dto.AgenceReferenceDto;
+import tn.esprit.autoloc.autolocapi.web.dto.AgenceRequestDto;
+import tn.esprit.autoloc.autolocapi.web.dto.ClientDto;
+import tn.esprit.autoloc.autolocapi.web.dto.ClientReferenceDto;
+import tn.esprit.autoloc.autolocapi.web.dto.ClientRequestDto;
+import tn.esprit.autoloc.autolocapi.web.dto.ContratDTO;
+import tn.esprit.autoloc.autolocapi.web.dto.ContratRequestDto;
+import tn.esprit.autoloc.autolocapi.web.dto.EmployeDto;
+import tn.esprit.autoloc.autolocapi.web.dto.EmployeRequestDto;
+import tn.esprit.autoloc.autolocapi.web.dto.EquipementDto;
+import tn.esprit.autoloc.autolocapi.web.dto.EquipementReferenceDto;
+import tn.esprit.autoloc.autolocapi.web.dto.EquipementRequestDto;
+import tn.esprit.autoloc.autolocapi.web.dto.MaintenanceDto;
+import tn.esprit.autoloc.autolocapi.web.dto.MaintenanceRequestDto;
+import tn.esprit.autoloc.autolocapi.web.dto.PaiementDto;
+import tn.esprit.autoloc.autolocapi.web.dto.PaiementRequestDto;
+import tn.esprit.autoloc.autolocapi.web.dto.ReservationDto;
+import tn.esprit.autoloc.autolocapi.web.dto.ReservationReferenceDto;
+import tn.esprit.autoloc.autolocapi.web.dto.ReservationResponseDTO;
+import tn.esprit.autoloc.autolocapi.web.dto.ReservationRequestDto;
+import tn.esprit.autoloc.autolocapi.web.dto.VehiculeDTO;
+import tn.esprit.autoloc.autolocapi.web.dto.VehiculeReferenceDto;
+import tn.esprit.autoloc.autolocapi.web.dto.VehiculeRequestDto;
 
 @Component
 public class ApiMapper {
@@ -94,13 +95,13 @@ public class ApiMapper {
         dto.tarifJournalier(), dto.statut(), toEntity(dto.agence()), equipements, null, null);
   }
 
-  public VehiculeDto toDto(Vehicule entity) {
+  public VehiculeDTO toDto(Vehicule entity) {
     if (entity == null) {
       return null;
     }
     List<EquipementDto> equipements = entity.getEquipements() == null ? null
         : entity.getEquipements().stream().map(this::toDto).toList();
-    return new VehiculeDto(entity.getIdVehicule(), entity.getImmatriculation(), entity.getMarque(),
+    return new VehiculeDTO(entity.getIdVehicule(), entity.getImmatriculation(), entity.getMarque(),
         entity.getModele(), entity.getCategorie(), entity.getTarifJournalier(), entity.getStatut(),
         toDto(entity.getAgence()), equipements);
   }
@@ -131,6 +132,10 @@ public class ApiMapper {
         entity.getStatut(), toDto(entity.getVehicule()), toDto(entity.getClient()));
   }
 
+  public ReservationResponseDTO toReservationResponseDto(Reservation entity) {
+    return entity == null ? null : new ReservationResponseDTO(toDto(entity), toDto(entity.getContrat()));
+  }
+
   public PaiementDto toDto(Paiement entity) {
     if (entity == null) {
       return null;
@@ -146,13 +151,13 @@ public class ApiMapper {
         toEntity(dto.reservation()), paiements);
   }
 
-  public ContratDto toDto(Contrat entity) {
+  public ContratDTO toDto(Contrat entity) {
     if (entity == null) {
       return null;
     }
     List<PaiementDto> paiements = entity.getPaiements() == null ? null
         : entity.getPaiements().stream().map(this::toDto).toList();
-    return new ContratDto(entity.getIdContrat(), entity.getDateSignature(), entity.getMontantTotal(),
+    return new ContratDTO(entity.getIdContrat(), entity.getDateSignature(), entity.getMontantTotal(),
         entity.isValide(), toDto(entity.getReservation()), paiements);
   }
 

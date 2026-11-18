@@ -1,16 +1,24 @@
 package tn.esprit.autoloc.autolocapi.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import tn.esprit.autoloc.autolocapi.domain.Agence;
 import tn.esprit.autoloc.autolocapi.domain.Equipement;
+import tn.esprit.autoloc.autolocapi.domain.Maintenance;
+import tn.esprit.autoloc.autolocapi.domain.StatutVehicule;
 import tn.esprit.autoloc.autolocapi.domain.Vehicule;
 import tn.esprit.autoloc.autolocapi.repository.IAgenceRepository;
 import tn.esprit.autoloc.autolocapi.repository.IEquipementRepository;
+import tn.esprit.autoloc.autolocapi.repository.IMaintenanceRepository;
 import tn.esprit.autoloc.autolocapi.repository.IVehiculeRepository;
+import tn.esprit.autoloc.autolocapi.web.dto.VehiculeDTO;
+import tn.esprit.autoloc.autolocapi.web.mapper.ApiMapper;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 
 @Service
@@ -20,6 +28,8 @@ public class VehiculeServiceImpl implements IVehiculeService {
   private final IVehiculeRepository vehiculeRepository;
   private final IAgenceRepository agenceRepository;
   private final IEquipementRepository equipementRepository;
+  private final IMaintenanceRepository maintenanceRepository;
+  private final ApiMapper mapper;
 
   @Override
   public Vehicule create(Vehicule vehicule) {
@@ -64,6 +74,40 @@ public class VehiculeServiceImpl implements IVehiculeService {
       throw new ResourceNotFoundException("Vehicule", id);
     }
     vehiculeRepository.deleteById(id);
+  }
+
+  @Override
+  @Transactional
+  public VehiculeDTO affecterVehiculeAEquipement(Long idVehicule, Long idEquipement) {
+    Vehicule vehicule = findById(idVehicule);
+    Equipement equipement = equipementRepository.findById(idEquipement)
+        .orElseThrow(() -> new ResourceNotFoundException("Equipement", idEquipement));
+    List<Equipement> equipements = vehicule.getEquipements() == null
+        ? new ArrayList<>()
+        : new ArrayList<>(vehicule.getEquipements());
+    if (equipements.stream().noneMatch(existing -> existing.getIdEquipement().equals(idEquipement))) {
+      equipements.add(equipement);
+      vehicule.setEquipements(equipements);
+    }
+    return mapper.toDto(vehiculeRepository.save(vehicule));
+  }
+
+  @Override
+  @Transactional
+  public VehiculeDTO affecterMaintenanceAvehicule(String description, String immatriculation) {
+    if (description == null || description.isBlank() || description.length() > 255) {
+      throw new IllegalArgumentException("La description de la maintenance doit contenir de 1 à 255 caractères");
+    }
+    if (immatriculation == null || immatriculation.isBlank()) {
+      throw new IllegalArgumentException("L'immatriculation du véhicule est obligatoire");
+    }
+
+    Vehicule vehicule = vehiculeRepository.findByImmatriculation(immatriculation)
+        .orElseThrow(() -> new ResourceNotFoundException("Véhicule introuvable avec l'immatriculation "
+            + immatriculation));
+    maintenanceRepository.save(new Maintenance(null, LocalDate.now(), null, description, null, vehicule));
+    vehicule.setStatut(StatutVehicule.MAINTENANCE);
+    return mapper.toDto(vehiculeRepository.save(vehicule));
   }
 
   @Override

@@ -19,8 +19,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tn.esprit.autoloc.autolocapi.service.IEmployeService;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.EmployeDto;
-import tn.esprit.autoloc.autolocapi.web.dto.ApiDtos.EmployeRequestDto;
+import tn.esprit.autoloc.autolocapi.web.dto.EmployeDto;
+import tn.esprit.autoloc.autolocapi.web.dto.EmployeRequestDto;
 import tn.esprit.autoloc.autolocapi.web.mapper.ApiMapper;
 
 @RestController

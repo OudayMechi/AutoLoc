@@ -3,12 +3,28 @@ package tn.esprit.autoloc.autolocapi;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.List;
+import java.util.ArrayList;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.UUID;
+import org.springframework.transaction.annotation.Transactional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import tn.esprit.autoloc.autolocapi.domain.CategorieVehicule;
+import tn.esprit.autoloc.autolocapi.domain.Client;
+import tn.esprit.autoloc.autolocapi.domain.Equipement;
+import tn.esprit.autoloc.autolocapi.domain.Reservation;
+import tn.esprit.autoloc.autolocapi.domain.StatutReservation;
+import tn.esprit.autoloc.autolocapi.domain.StatutVehicule;
+import tn.esprit.autoloc.autolocapi.domain.Vehicule;
+import tn.esprit.autoloc.autolocapi.repository.IClientRepository;
+import tn.esprit.autoloc.autolocapi.repository.IEquipementRepository;
+import tn.esprit.autoloc.autolocapi.repository.IReservationRepository;
+import tn.esprit.autoloc.autolocapi.repository.IVehiculeRepository;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -21,8 +37,82 @@ class AutolocApiApplicationTests {
   @Autowired
   private MockMvc mockMvc;
 
+  @Autowired
+  private IClientRepository clientRepository;
+
+  @Autowired
+  private IReservationRepository reservationRepository;
+
+  @Autowired
+  private IVehiculeRepository vehiculeRepository;
+
+  @Autowired
+  private IEquipementRepository equipementRepository;
+
   @Test
   void contextLoads() {
+  }
+
+  @Test
+  @Transactional
+  void assignmentServicesReturnDtos() throws Exception {
+    String suffix = UUID.randomUUID().toString();
+    Client client = clientRepository.save(new Client(null, "Nom" + suffix.substring(0, 8),
+        "Prenom" + suffix.substring(0, 8), suffix + "@example.com", "20123456",
+        "PERMIS-" + suffix, LocalDate.now(), null));
+    Reservation reservation = reservationRepository.save(new Reservation(null, LocalDate.now().plusDays(1),
+        LocalDate.now().plusDays(2), StatutReservation.EN_ATTENTE, null, null, null));
+
+    mockMvc.perform(post("/reservations/{id}/client", reservation.getIdReservation())
+            .param("nom", client.getNom())
+            .param("prenom", client.getPrenom()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.reservation.idReservation").value(reservation.getIdReservation()))
+        .andExpect(jsonPath("$.reservation.client.idClient").value(client.getIdClient()));
+
+    Equipement equipement = equipementRepository.save(new Equipement(null, "GPS-" + suffix, 1, null));
+    Vehicule vehicule = vehiculeRepository.save(new Vehicule(null, "TEST-" + suffix.substring(0, 12),
+        "Toyota", "Yaris", CategorieVehicule.CITADINE, new BigDecimal("50.00"),
+        StatutVehicule.DISPONIBLE, null, new ArrayList<>(), null, null));
+
+    mockMvc.perform(post("/vehicules/{id}/equipements/{idEquipement}",
+            vehicule.getIdVehicule(), equipement.getIdEquipement()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.equipements[0].idEquipement").value(equipement.getIdEquipement()));
+
+    mockMvc.perform(post("/vehicules/maintenance")
+            .param("description", "Révision périodique")
+            .param("immatriculation", vehicule.getImmatriculation()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.statut").value("MAINTENANCE"));
+
+    mockMvc.perform(post("/contrats/affecter-reservation")
+            .param("dateSignature", LocalDate.now().toString())
+            .param("dateDebut", LocalDate.now().plusDays(3).toString())
+            .param("dateFin", LocalDate.now().plusDays(4).toString()))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.montantTotal").value(0))
+        .andExpect(jsonPath("$.valide").value(false))
+        .andExpect(jsonPath("$.reservation.statut").value("EN_ATTENTE"));
+
+    mockMvc.perform(post("/reservations/avec-contrat")
+            .contentType("application/json")
+            .content("""
+                {
+                  "reservation": {
+                    "dateDebut": "%s",
+                    "dateFin": "%s",
+                    "statut": "EN_ATTENTE"
+                  },
+                  "dateSignature": "%s",
+                  "montantTotal": 120.00,
+                  "valide": true
+                }
+                """.formatted(LocalDate.now().plusDays(5), LocalDate.now().plusDays(6), LocalDate.now())))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.reservation.idReservation").isNumber())
+        .andExpect(jsonPath("$.contrat.idContrat").isNumber())
+        .andExpect(jsonPath("$.contrat.montantTotal").value(120.0));
   }
 
   @Test

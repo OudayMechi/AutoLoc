@@ -26,7 +26,9 @@ Base URL locale : `http://localhost:8080/api`. Toutes les opérations passent pa
 
 Paiement est volontairement en lecture seule; `POST /api/paiements` n'est pas mappé et doit produire 405.
 
-Tous les endpoints de lecture, création et modification exposent des DTO de réponse (`ApiDtos`) et non des entités JPA. Les `ApiRequestDto` portent les contraintes Jakarta Validation et les références aux associations sont exprimées par leurs identifiants. `ApiMapper` convertit les requêtes DTO en entités pour les services, puis leurs résultats en DTO de réponse.
+Les opérations d'affectation métier sont également exposées dans Swagger : `POST /api/reservations/{id}/client?nom=...&prenom=...`, `POST /api/vehicules/{id}/equipements/{idEquipement}`, `POST /api/vehicules/maintenance?description=...&immatriculation=...`, `POST /api/contrats/affecter-reservation?dateSignature=...&dateDebut=...&dateFin=...` et `POST /api/reservations/avec-contrat`. La dernière route reçoit `reservation` (un `ReservationRequestDto`), `dateSignature`, `montantTotal` et `valide`. Pour la route contrat/réservation sans ces champs dans sa signature, le service crée une réservation `EN_ATTENTE` et un contrat non validé de montant `0`. Une maintenance créée par affectation commence à la date du jour, sans date de fin ni coût, et place le véhicule au statut `MAINTENANCE`.
+
+Tous les endpoints de lecture, création et modification exposent des DTO de réponse et non des entités JPA. Chaque DTO est une classe de premier niveau dans son propre fichier. Les DTO de requête (`*RequestDto`) portent les contraintes Jakarta Validation et les références aux associations sont exprimées par leurs identifiants. `ApiMapper` convertit les requêtes DTO en entités pour les services, puis leurs résultats en DTO de réponse.
 
 Les contrôles exécutés à l'entrée des routes POST et PUT couvrent tous les DTO :
 
